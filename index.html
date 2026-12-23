@@ -136,6 +136,15 @@
   .launch button:hover { color: var(--text); border-color: var(--accent-line, #d98a3c); }
   .launch .why { margin: 18px 0 0; color: var(--text-2); font-size: 14.5px; }
   .launch .why b { color: var(--accent-hi); font-weight: 600; }
+  .launch .fallback {
+    margin: 12px 0 0;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+    color: var(--text-dim);
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+  .launch .fallback a { color: var(--accent-hi); }
 
   footer {
     margin-top: 48px;
@@ -168,6 +177,13 @@
       应用跑在你自己电脑上（FastAPI 后端 + 本机 Whisper 转写 + 视频分段推流），
       GitHub Pages 只能托管静态文件，托管不了这些，所以按钮指向上面那个地址。
       电脑关机、隧道断了，按钮就点不开——这是必然的。
+    </p>
+    <p class="fallback">
+      打不开？说明这台电脑上的服务或隧道没在跑：
+      双击 <code>start.bat</code> 起服务，再双击 <code>tunnel.bat</code> 开隧道；
+      隧道接上之后，本页按钮会自动换成新地址（不用手动改）。
+      只想自己在这台电脑上练，直接开
+      <a href="http://127.0.0.1:8000" id="localLink">http://127.0.0.1:8000</a>。
     </p>
   </div>
 
