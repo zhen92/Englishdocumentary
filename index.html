@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>纪录片听写练习 · 本地英美纪录片听写工具</title>
+<title>纪录片听写练习 · 入口</title>
 <meta name="description" content="给英美纪录片课做的本地听写练习工具：上传片子自动转字幕，按课堂的挖空方式练，附带生词本。">
 <style>
   :root {
@@ -86,6 +86,57 @@
     font-size: 14.5px;
     margin-top: 16px;
   }
+
+  /* ---- 入口按钮 ---- */
+  .launch {
+    margin-top: 26px;
+    border: 1px solid var(--line-strong, #5a4e3c);
+    background: var(--surface);
+    border-radius: 5px;
+    padding: 26px 28px;
+    box-shadow: 5px 5px 0 #0a0805;
+  }
+  .launch a.btn {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    background: var(--accent);
+    color: #17140f;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 16px 20px;
+    border-radius: 5px;
+    border: 2px solid var(--accent-dim, #a05e1f);
+    box-shadow: 4px 4px 0 #0a0805;
+    transition: transform .06s ease, box-shadow .06s ease;
+  }
+  .launch a.btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #0a0805; }
+  .launch .addr {
+    margin-top: 16px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    color: var(--text-dim);
+  }
+  .launch .addr span { word-break: break-all; }
+  .launch button {
+    font: inherit;
+    font-size: 13px;
+    padding: 3px 10px;
+    background: var(--surface-2);
+    color: var(--text-2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .launch button:hover { color: var(--text); border-color: var(--accent-line, #d98a3c); }
+  .launch .why { margin: 18px 0 0; color: var(--text-2); font-size: 14.5px; }
+  .launch .why b { color: var(--accent-hi); font-weight: 600; }
+
   footer {
     margin-top: 48px;
     padding-top: 16px;
@@ -105,6 +156,20 @@
     <h1>纪录片<span>听写练习</span></h1>
     <p class="sub">给英美纪录片课做的本地工具：上传片子自动转字幕，然后按课堂的挖空方式练。</p>
   </header>
+
+  <div class="launch">
+    <a class="btn" id="enter" href="#">进入听写练习</a>
+    <div class="addr">
+      <span id="liveAddr">正在读取当前地址…</span>
+      <button type="button" id="copyBtn">复制</button>
+    </div>
+    <p class="why">
+      <b>这个页面是入口，不是应用本身。</b>
+      应用跑在你自己电脑上（FastAPI 后端 + 本机 Whisper 转写 + 视频分段推流），
+      GitHub Pages 只能托管静态文件，托管不了这些，所以按钮指向上面那个地址。
+      电脑关机、隧道断了，按钮就点不开——这是必然的。
+    </p>
+  </div>
 
   <h2>它能干什么</h2>
   <div class="card">
@@ -148,12 +213,13 @@ start.bat</pre>
     </table>
   </div>
 
-  <h2>公网访问（可选）</h2>
+  <h2>公网地址怎么来的</h2>
   <div class="card">
     <p style="margin-top:0">
       把 <code>cloudflared.exe</code> 放进 <code>bin\</code>，再跑一次
       <code>install-autostart.ps1</code> 注册开机自启，就能拿到一个
-      <code>https://xxx.trycloudflare.com</code> 地址发给别人用。
+      <code>https://xxx.trycloudflare.com</code> 地址。隧道每次重连地址都会变，
+      上面的按钮会自动跟着更新，不用手动改。
     </p>
     <div class="note">
       <b>可选：</b>要限制谁能进来，就在 <code>data/access.txt</code> 里写一行纯文本口令，
@@ -166,5 +232,37 @@ start.bat</pre>
     <span>FastAPI + 原生 JS</span>
   </footer>
 </div>
+
+<script>
+(async () => {
+  const FALLBACK = 'https://semiconductor-cars-writes-baptist.trycloudflare.com';
+  const LOCAL = 'http://127.0.0.1:8000';
+  const btn = document.getElementById('enter');
+  const addr = document.getElementById('liveAddr');
+
+  let url = FALLBACK;
+  try {
+    const r = await fetch('live.txt?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) {
+      const t = (await r.text()).trim();
+      if (t.startsWith('http')) url = t;
+    }
+  } catch (e) { /* 读不到就用兜底地址 */ }
+
+  btn.href = url;
+  addr.textContent = url;
+
+  document.getElementById('copyBtn').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      addr.textContent = '已复制：' + url;
+    } catch (e) {
+      addr.textContent = url;
+    }
+  };
+
+  addr.title = '打不开的话，先确认电脑上服务在跑：' + LOCAL;
+})();
+</script>
 </body>
 </html>

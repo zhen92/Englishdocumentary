@@ -22,6 +22,7 @@ CLOUDFLARED = BASE_DIR / "bin" / "cloudflared.exe"
 LOCAL_URL = "http://127.0.0.1:8000"
 URL_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
 URL_FILE = BASE_DIR / "data" / "tunnel.txt"
+LIVE_FILE = BASE_DIR / "live.txt"
 LOG_FILE = BASE_DIR / "tunnel.log"
 CONSOLE_LOG = BASE_DIR / "data" / "tunnel_console.log"
 LOCK_FILE = BASE_DIR / "data" / "tunnel.lock"
@@ -68,6 +69,48 @@ def clear_url_file() -> None:
             URL_FILE.unlink()
     except OSError:
         pass
+
+
+def publish_live_url(url: str) -> None:
+    """把当前公网地址写进仓库里的 live.txt 并推上去。
+
+    GitHub Pages 上的入口按钮读的就是这个文件——隧道每次重连地址都会变，
+    不同步的话按钮就指向一个已经失效的地址了。
+    推不上去也不影响隧道本身，隧道照常用。
+    """
+    try:
+        LIVE_FILE.write_text(url + "\n", encoding="utf-8")
+    except OSError as exc:
+        log(f"写 live.txt 失败：{exc}")
+        return
+
+    if not (BASE_DIR / ".git").is_dir():
+        return
+
+    for attempt in range(3):
+        try:
+            subprocess.run(
+                ["git", "add", "live.txt"], cwd=BASE_DIR, capture_output=True, timeout=30
+            )
+            # 只提交 live.txt，别把用户别的改动一起带上去
+            commit = subprocess.run(
+                ["git", "commit", "-q", "-m", "live: 更新公网地址", "--", "live.txt"],
+                cwd=BASE_DIR, capture_output=True, text=True, timeout=30,
+            )
+            if commit.returncode != 0:
+                # 没改动就不用提交了
+                return
+            push = subprocess.run(
+                ["git", "push", "-q", "origin", "main"],
+                cwd=BASE_DIR, capture_output=True, text=True, timeout=120,
+            )
+            if push.returncode == 0:
+                log(f"入口地址已同步到 GitHub：{url}")
+                return
+            log(f"推送 live.txt 失败（第 {attempt + 1} 次）：{push.stderr.strip()[:160]}")
+        except (OSError, subprocess.SubprocessError) as exc:
+            log(f"推送 live.txt 出错（第 {attempt + 1} 次）：{exc}")
+        time.sleep(10)
 
 
 def local_server_up() -> bool:
@@ -145,6 +188,7 @@ def main() -> int:
                         last_url = url
                         fail_streak = 0
                         log(f"公网地址：{url}")
+                        publish_live_url(url)
                     if not announced:
                         announced = True
                         log("-" * 60)
