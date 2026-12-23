@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>纪录片听写练习</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>纪录片听写练习</h1>
+    <p class="sub">英美纪录片 · 挖空听写 / 盲听听写</p>
+  </div>
+  <div class="topbar-actions">
+    <div class="switcher" id="switcher">
+      <button id="switcherBtn" class="switcher-btn" type="button" aria-haspopup="true" aria-expanded="false">
+        <span class="switcher-mark">▤</span>
+        <span class="switcher-body">
+          <span class="switcher-title" id="switcherTitle">还没选片子</span>
+          <span class="switcher-meta" id="switcherMeta">点这里换一部</span>
+        </span>
+        <span class="switcher-caret">▾</span>
+      </button>
+      <div id="switcherPanel" class="switcher-panel hidden">
+        <div id="switcherList"></div>
+        <div class="tunnel-row">
+          <span class="tunnel-label">公网地址</span>
+          <span id="tunnelUrl" class="tunnel-url">—</span>
+          <button id="tunnelCopy" class="btn btn-ghost btn-sm" type="button">复制</button>
+        </div>
+      </div>
+    </div>
+    <button id="logoutBtn" class="btn btn-ghost hidden">登出</button>
+    <button id="uploadBtn" class="btn btn-primary">上传视频</button>
+    <input type="file" id="fileInput" accept="video/*" hidden>
+  </div>
+</header>
+
+<div id="dropZone" class="dropzone hidden">
+  <p><strong>把纪录片视频拖到这里</strong></p>
+  <p class="muted">上传后自动转写字幕，识别完成后自动开始练习</p>
+</div>
+
+<main class="layout">
+
+  <!-- 大卡：播放器 -->
+  <section class="col-player">
+    <div class="card player-card">
+      <div class="video-wrap">
+        <video id="video" playsinline preload="metadata"></video>
+
+        <!-- 转写等待面板 -->
+        <div id="transcribePanel" class="transcribe-panel hidden">
+          <div class="tp-label">正在转写字幕</div>
+          <div class="tp-track">
+            <div id="tpFill" class="tp-fill"></div>
+            <div class="tp-stripes"></div>
+          </div>
+          <div class="tp-row">
+            <span id="tpMsg" class="tp-msg">正在准备…</span>
+            <span id="tpPct" class="tp-pct">0%</span>
+          </div>
+        </div>
+
+        <div id="overlay" class="overlay"></div>
+        <div id="silenceBadge" class="silence-badge hidden">空镜段 · 自动跳过</div>
+        <div id="bufferBadge" class="buffer-badge hidden">缓冲中…</div>
+        <div id="noMediaBadge" class="no-media-badge hidden">
+          这部片子只有字幕，原片不在硬盘上。<br>
+          点右上角「上传视频」把原片传一次，字幕不用重新转写。
+        </div>
+      </div>
+
+      <!-- 进度条 -->
+      <div class="seek-row">
+        <div id="seekBar" class="seek-bar" title="拖动可以跳到任意位置">
+          <div id="seekBuffered" class="seek-buffered"></div>
+          <div id="seekFill" class="seek-fill"></div>
+          <div id="seekKnob" class="seek-knob"></div>
+          <div id="seekTip" class="seek-tip hidden"></div>
+        </div>
+      </div>
+
+      <div class="player-toolbar">
+        <button id="playBtn" class="btn btn-icon" title="播放 / 暂停（空格）">▶</button>
+        <div class="step-group">
+          <button id="prevSeg" class="btn btn-icon btn-ghost" title="上一句（←）">⏮</button>
+          <button id="nextSeg" class="btn btn-icon btn-ghost" title="下一句（→）">⏭</button>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="skipSilence">
+          <span class="track"><span class="knob"></span></span>
+          <span class="switch-label">跳过空镜</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="loopSeg">
+          <span class="track"><span class="knob"></span></span>
+          <span class="switch-label">循环本句</span>
+        </label>
+        <select id="playSpeed" class="select select-compact" title="播放速度">
+          <option value="0.5">0.5×</option>
+          <option value="0.75">0.75×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.25">1.25×</option>
+          <option value="1.5">1.5×</option>
+        </select>
+        <div class="size-group">
+          <span class="range-label">字幕大小</span>
+          <button id="subSmaller" class="btn btn-icon btn-ghost" title="字幕变小">A-</button>
+          <input type="range" id="subSize" min="60" max="200" step="5" value="100" title="字幕大小">
+          <button id="subBigger" class="btn btn-icon btn-ghost" title="字幕变大">A+</button>
+          <span id="subSizeLabel" class="ratio-value">100%</span>
+        </div>
+        <span class="spacer"></span>
+        <span class="time" id="timeDisplay">00:00 / 00:00</span>
+        <button id="webVersionBtn" class="btn btn-ghost" title="转一份 H.264 720p，手机微信里也能播">手机可播版</button>
+        <button id="exportBtn" class="btn btn-ghost">导出剪空镜版</button>
+        <button id="deleteBtn" class="btn btn-ghost btn-danger" title="删掉这部片子的视频、字幕和生词本">删除这部</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 中卡：字幕列表 -->
+  <section class="col-side">
+    <div class="card side-card">
+      <div class="side-head">
+        <div class="side-head-top">
+          <h2>字幕</h2>
+          <div class="side-head-actions">
+            <label class="switch sm">
+              <input type="checkbox" id="onlySilences">
+              <span class="track"><span class="knob"></span></span>
+              <span class="switch-label">只看空镜</span>
+            </label>
+            <a id="downloadSrt" class="btn btn-ghost btn-sm" href="#" download>下载 SRT</a>
+          </div>
+        </div>
+        <div class="side-search">
+          <input type="search" id="subSearch" class="search-input" placeholder="搜索字幕里的词…">
+          <span id="searchCount" class="search-count"></span>
+        </div>
+      </div>
+      <div id="subtitleList" class="subtitle-list">
+        <p class="empty">还没有字幕。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 小卡组：信息统计 -->
+  <section class="col-stats">
+    <div class="stat stat-hero">
+      <span class="stat-label">片长</span>
+      <span class="stat-value" id="statDuration">--:--</span>
+      <span class="stat-sub" id="statTitle">未选择影片</span>
+    </div>
+    <div class="stat-pair">
+      <div class="stat">
+        <span class="stat-label">字幕句</span>
+        <span class="stat-value sm" id="statSegments">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">词数</span>
+        <span class="stat-value sm" id="statWords">0</span>
+      </div>
+    </div>
+    <div class="stat">
+      <span class="stat-label">空镜</span>
+      <span class="stat-value sm" id="statSilence">0s</span>
+      <span class="stat-sub" id="statSilenceSub">无语音片段</span>
+    </div>
+  </section>
+
+  <!-- 大卡：练习区 -->
+  <section class="col-practice">
+    <div class="card practice-card">
+      <div class="mode-tabs" role="tablist">
+        <button class="tab active" data-mode="cloze">字幕挖空听写</button>
+        <button class="tab" data-mode="browse">点字幕定位</button>
+        <button class="tab" data-mode="blind">盲听听写</button>
+        <button class="tab" data-mode="wordbook">生词本</button>
+      </div>
+
+      <div class="range-bar">
+        <div class="range-group">
+          <span class="range-label">练习范围</span>
+          <input type="number" id="rangeStart" class="num" step="1" min="0" value="0">
+          <span class="range-arrow">→</span>
+          <input type="number" id="rangeEnd" class="num" step="1" min="0" value="0">
+          <span class="range-unit">秒</span>
+        </div>
+        <div class="range-group">
+          <span class="range-label">挖空比例</span>
+          <input type="range" id="blankRatio" min="5" max="60" value="25">
+          <span id="ratioLabel" class="ratio-value">25%</span>
+        </div>
+        <span class="spacer"></span>
+        <button id="useSelection" class="btn btn-ghost btn-sm">用选中字幕段</button>
+        <button id="newSeed" class="btn btn-ghost btn-sm">换一套题</button>
+      </div>
+
+      <!-- 挖空模式 -->
+      <div id="paneCloze" class="pane">
+        <p class="pane-desc">回车跳到下一个空并重播那个词；空格播放/暂停，左右方向键换句。</p>
+        <div id="clozeBody" class="cloze-body">
+          <p class="empty">选择一部纪录片，或先上传一段视频。</p>
+        </div>
+        <div class="pane-footer">
+          <button id="submitCloze" class="btn btn-primary">提交作答</button>
+          <button id="revealCloze" class="btn btn-ghost">显示全部答案</button>
+          <span id="clozeHint" class="hint"></span>
+        </div>
+        <div id="clozeResult" class="result hidden"></div>
+      </div>
+
+      <!-- 定位模式 -->
+      <div id="paneBrowse" class="pane hidden">
+        <p class="empty">在右侧字幕列表里点任意一句，视频会跳到对应位置；鼠标划过可以预览时间点。</p>
+      </div>
+
+      <!-- 盲听模式 -->
+      <div id="paneBlind" class="pane hidden">
+        <p class="pane-desc">不看字幕，听音默写。写完后提交，系统会逐词比对，标出漏写、写错和多余的词。</p>
+        <textarea id="blindInput" class="blind-input" placeholder="在这里写下你听到的内容…"></textarea>
+        <div class="pane-footer">
+          <button id="submitBlind" class="btn btn-primary">提交并比对</button>
+          <button id="clearBlind" class="btn btn-ghost">清空</button>
+          <span id="blindHint" class="hint"></span>
+        </div>
+        <div id="blindResult" class="result hidden"></div>
+      </div>
+
+      <!-- 生词本 -->
+      <div id="paneWordbook" class="pane hidden">
+        <div class="wb-head">
+          <span id="wbCount" class="muted">还没有错词。</span>
+          <span class="spacer"></span>
+          <label class="switch sm">
+            <input type="checkbox" id="showMastered">
+            <span class="track"><span class="knob"></span></span>
+            <span class="switch-label">显示已掌握</span>
+          </label>
+          <button id="wbCopy" class="btn btn-ghost btn-sm">复制</button>
+          <button id="wbExport" class="btn btn-ghost btn-sm">导出</button>
+          <button id="wbClear" class="btn btn-ghost btn-sm">清空</button>
+        </div>
+        <div id="wbList" class="wb-list"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast" class="toast hidden"></div>
+
+<!-- 访问口令浮层：服务器设了口令时挡在所有功能前面 -->
+<div id="loginGate" class="login-gate hidden">
+  <form id="loginForm" class="login-card">
+    <h2>纪录片听写练习</h2>
+    <p class="muted">这台服务器设了访问口令，输口令才能进去。</p>
+    <input id="loginPassword" class="login-input" type="password" placeholder="访问口令" autocomplete="current-password">
+    <button class="btn btn-primary" type="submit">进入</button>
+    <span id="loginHint" class="hint"></span>
+  </form>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

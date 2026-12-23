@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>纪录片听写练习 · 本地英美纪录片听写工具</title>
+<meta name="description" content="给英美纪录片课做的本地听写练习工具：上传片子自动转字幕，按课堂的挖空方式练，附带生词本。">
+<style>
+  :root {
+    --bg: #17140f;
+    --bg-2: #1e1a13;
+    --surface: #262119;
+    --surface-2: #2e2820;
+    --line: #43392c;
+    --text: #ece2cd;
+    --text-2: #b9ac93;
+    --text-dim: #8a7e68;
+    --accent: #d98a3c;
+    --accent-hi: #eea25a;
+    --mono: "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 20px 72px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.75 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  header {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 5px;
+    padding: 28px 28px 24px;
+    box-shadow: 5px 5px 0 #0a0805;
+  }
+  h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: .5px; }
+  h1 span { color: var(--accent); }
+  .sub { margin: 0; color: var(--text-2); font-size: 15px; }
+  h2 {
+    margin: 40px 0 14px;
+    font-size: 18px;
+    color: var(--accent-hi);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 8px;
+  }
+  .card {
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    border-radius: 5px;
+    padding: 20px 22px;
+    box-shadow: 4px 4px 0 #0a0805;
+  }
+  ul { margin: 0; padding-left: 20px; }
+  li { margin: 6px 0; }
+  code {
+    font-family: var(--mono);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-size: 14px;
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--text-2);
+  }
+  pre b { color: var(--accent-hi); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--text-dim); font-weight: 600; font-size: 13px; letter-spacing: .5px; }
+  td:first-child { white-space: nowrap; color: var(--accent-hi); font-family: var(--mono); font-size: 14px; }
+  .note {
+    border-left: 3px solid var(--accent);
+    background: var(--surface);
+    padding: 12px 16px;
+    color: var(--text-2);
+    font-size: 14.5px;
+    margin-top: 16px;
+  }
+  footer {
+    margin-top: 48px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--text-dim);
+    font-size: 13.5px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>纪录片<span>听写练习</span></h1>
+    <p class="sub">给英美纪录片课做的本地工具：上传片子自动转字幕，然后按课堂的挖空方式练。</p>
+  </header>
+
+  <h2>它能干什么</h2>
+  <div class="card">
+    <ul>
+      <li><b>自动转字幕</b>：Whisper <code>small</code> 模型跑在本机 CPU 上，视频不出本机。</li>
+      <li><b>字幕挖空听写</b>：实词被挖空，听音频填空，提交后逐个标出对 / 错 / 漏。</li>
+      <li><b>盲听听写</b>：不看字幕听写整段，逐词比对，标出漏写、写错、多余。</li>
+      <li><b>生词本</b>：写错和漏写的词自动收进来，带原句和时间点，答对了自动标「会了」。</li>
+      <li><b>空镜跳过</b>：旁白中断的长空镜自动识别，练习时可以跳过去。</li>
+      <li><b>上传去重</b>：同一部片子只转写一次，再传不会重复占硬盘。</li>
+    </ul>
+  </div>
+
+  <h2>跑起来</h2>
+  <div class="card">
+    <pre><b>git clone</b> https://github.com/zhen92/Englishdocumentary.git
+<b>cd</b> Englishdocumentary
+
+# 建虚拟环境（Python 3.12）
+uv venv --python 3.12 .venv
+
+# 装依赖（清华源）
+uv pip install --python .venv/Scripts/python.exe \
+  --index-url https://pypi.tuna.tsinghua.edu.cn/simple -r requirements.txt
+
+# 启动
+start.bat</pre>
+    <div class="note">
+      装完双击 <code>start.bat</code>，浏览器打开 <code>http://127.0.0.1:8000</code>。
+      视频、字幕、练习记录都存在本机 <code>data/</code> 和 <code>media/</code> 里，不进版本控制。
+    </div>
+  </div>
+
+  <h2>键盘快捷键</h2>
+  <div class="card">
+    <table>
+      <tr><th>键</th><th>作用</th></tr>
+      <tr><td>空格</td><td>播放 / 暂停</td></tr>
+      <tr><td>← →</td><td>上一句 / 下一句</td></tr>
+      <tr><td>回车</td><td>跳到下一个空，并把那个词重播一遍</td></tr>
+    </table>
+  </div>
+
+  <h2>公网访问（可选）</h2>
+  <div class="card">
+    <p style="margin-top:0">
+      把 <code>cloudflared.exe</code> 放进 <code>bin\</code>，再跑一次
+      <code>install-autostart.ps1</code> 注册开机自启，就能拿到一个
+      <code>https://xxx.trycloudflare.com</code> 地址发给别人用。
+    </p>
+    <div class="note">
+      <b>可选：</b>要限制谁能进来，就在 <code>data/access.txt</code> 里写一行纯文本口令，
+      所有接口都要口令才能进（记住 30 天）；不写就是完全敞开，本地自己用没问题。
+    </div>
+  </div>
+
+  <footer>
+    <span>本地工具 · 无账号 · 不上传云端</span>
+    <span>FastAPI + 原生 JS</span>
+  </footer>
+</div>
+</body>
+</html>

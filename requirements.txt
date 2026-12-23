@@ -1,0 +1,18 @@
+# ---- 语音识别 ----
+faster-whisper>=1.0.0        # 基于 CTranslate2 的 Whisper 实现，CPU 可跑
+# PyAV 由 faster-whisper 间接依赖，内置 FFmpeg 解码库，用于直接读取视频音轨
+# 注意：av >= 14 移除了 metadata_errors 参数，会让 faster-whisper 的 decode_audio 报
+# TypeError: open() got an unexpected keyword argument 'metadata_errors'，必须锁 <14
+av>=12.0.0,<14
+
+# ---- Web 后端 ----
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.12     # 文件上传表单解析
+
+# ---- ffmpeg 可执行文件（PyPI 分发，无需另装系统 ffmpeg）----
+imageio-ffmpeg>=0.5.1        # wheel 内自带 ffmpeg.exe，用于视频剪辑导出
+
+# ---- 其它 ----
+numpy>=1.26.0
+huggingface-hub>=0.26.0      # 下载 Whisper 模型权重
